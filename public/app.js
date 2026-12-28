@@ -26,7 +26,7 @@ function publicPage(){
  const steps=[1,2,3].map(i=>'<article><span class="step-number">0'+i+'</span><h3>'+t('step'+i)+'</h3><p>'+t('stepText'+i)+'</p></article>').join('');
  const reviews=data.reviews.length?data.reviews.map(r=>reviewCard([r.body,r.alias])).join(''):reviewSamples[lang].map(r=>reviewCard(r,true)).join('');
  const reviewCta='<section id="write" class="review-cta"><small>'+t('reviews')+'</small><h3>'+t('reviewPrompt')+'</h3><p>'+t('reviewCta')+'</p>'+link('register','register','btn')+' '+link('login','login','soft')+'</section>';
- return '<section class="hero"><div class="hero-copy"><small class="eyebrow">'+t('practice')+'</small><h1>'+t('hero')+'<br><i>'+t('hero2')+'</i></h1><p>'+t('intro')+'</p><div class="hero-actions">'+link('case','open','btn')+' '+link('ask','ask','soft')+'</div></div><div class="art"><img src="/themis.png" alt="'+t('themisAlt')+'" loading="eager" decoding="async"><span class="art-caption">'+t('artCaption')+'</span></div></section><section id="services"><small>'+t('practice')+'</small><h2>'+t('serviceTitle')+'</h2><div class="grid">'+services+'</div></section><section id="process" class="process"><div><small>'+t('process')+'</small><h2>'+t('processTitle')+'</h2><p>'+t('processIntro')+'</p></div><div class="steps">'+steps+'</div></section><section id="reviews"><div class="sectionhead"><div><small>'+t('reviewDemo')+'</small><h2>'+t('reviews')+'</h2></div>'+link('write','write','soft')+'</div><div class="quotes">'+reviews+'</div>'+reviewCta+'</section>';
+ return '<section class="hero"><div class="hero-copy"><small class="eyebrow">'+t('practice')+'</small><h1>'+t('hero')+'<br><i>'+t('hero2')+'</i></h1><p>'+t('intro')+'</p><div class="hero-actions">'+link('case','open','btn')+' '+link('ask','askAi','soft')+' '+link('ask-person','askKsenia','soft')+'</div></div><div class="art"><img src="/themis.png" alt="'+t('themisAlt')+'" loading="eager" decoding="async"><span class="art-caption">'+t('artCaption')+'</span></div></section><section id="services"><small>'+t('practice')+'</small><h2>'+t('serviceTitle')+'</h2><div class="grid">'+services+'</div></section><section id="process" class="process"><div><small>'+t('process')+'</small><h2>'+t('processTitle')+'</h2><p>'+t('processIntro')+'</p></div><div class="steps">'+steps+'</div></section><section id="reviews"><div class="sectionhead"><div><small>'+t('reviewDemo')+'</small><h2>'+t('reviews')+'</h2></div>'+link('write','write','soft')+'</div><div class="quotes">'+reviews+'</div>'+reviewCta+'</section>';
 }
 function access(route){
  const signup=route==='register';
@@ -34,7 +34,12 @@ function access(route){
 }
 function aiPanel(){
  const history=(data.turns||[]).map(turn=>'<p class="bubble mine">'+esc(turn.question)+'</p><p class="bubble">'+esc(turn.answer)+'</p>').join('');
- return '<aside id="ask"><small>'+t('ai')+'</small><h2>'+t('ask')+'</h2><p>'+t('aiText')+'</p><div class="history">'+history+'</div>'+form('chat',area('question','question',2000)+button('send'))+'</aside>';
+ return '<aside id="ask"><small>'+t('ai')+'</small><h2>'+t('askAi')+'</h2><p>'+t('aiText')+'</p><div class="history">'+history+'</div>'+form('chat',area('question','question',2000)+button('send'))+'</aside>';
+}
+function personPanel(){
+ const questions=(data.cases||[]).filter(c=>c.title==='Запитання до Ксенії');
+ const history=questions.map(c=>'<div class="exchange"><p class="bubble mine">'+esc(c.details)+'</p>'+(c.note?'<p class="bubble">'+esc(c.note)+'</p>':'<p class="awaiting">'+t('answerPending')+'</p>')+'</div>').join('');
+ return '<aside id="ask-person"><small>'+t('personal')+'</small><h2>'+t('askKsenia')+'</h2><p>'+t('humanText')+'</p><div class="history">'+history+'</div>'+form('ask',area('question','question',2000)+button('send'))+'</aside>';
 }
 function dashboard(){
  const own=data.user.role==='owner';
@@ -43,7 +48,7 @@ function dashboard(){
  const newCase=form('case',choose+input('title','title')+'<label>'+t('region')+'<select name="region">'+['ua','de','other'].map(k=>option(k,t(k))).join('')+'</select></label>'+area('details','details',4000)+button('send'));
  const roster=own?'<section><h3>'+t('clients')+'</h3>'+data.clients.map(c=>'<details><summary>'+esc(c.name)+'</summary><p>'+esc(c.email)+'</p>'+data.cases.filter(k=>k.uid===c.id).map(k=>'<p>'+esc(k.title)+' · '+t(k.status)+'</p>').join('')+'</details>').join('')+'</section>':'';
  const moderation=own?'<section><h3>'+t('pending')+'</h3>'+data.pending.map(r=>form('moderate','<p>'+esc(r.alias)+' · '+esc(r.body)+'</p><input type="hidden" name="id" value="'+esc(r.id)+'"><div><button name="state" value="published">'+t('publish')+'</button> <button class="soft" name="state" value="hidden">'+t('hide')+'</button></div>')).join('')+'</section>':'';
- return '<div class="sectionhead"><div><small>'+esc(data.user.name)+'</small><h1 class="deskTitle">'+t(own?'owner':'desk')+'</h1></div>'+form('logout',button('logout'))+'</div><div class="workspace"><div><section><h3>'+t('cases')+'</h3>'+(cases||'<p>'+t('empty')+'</p>')+'</section><section id="case"><h3>'+t('open')+'</h3>'+newCase+'</section>'+roster+moderation+'<section id="write"><h3>'+t('write')+'</h3>'+form('review',input('alias','alias',80)+area('body','review',1200)+button('send'))+'</section></div>'+aiPanel()+'</div>';
+ return '<div class="sectionhead"><div><small>'+esc(data.user.name)+'</small><h1 class="deskTitle">'+t(own?'owner':'desk')+'</h1></div>'+form('logout',button('logout'))+'</div><div class="workspace"><div><section><h3>'+t('cases')+'</h3>'+(cases||'<p>'+t('empty')+'</p>')+'</section><section id="case"><h3>'+t('open')+'</h3>'+newCase+'</section>'+roster+moderation+'<section id="write"><h3>'+t('write')+'</h3>'+form('review',input('alias','alias',80)+area('body','review',1200)+button('send'))+'</section></div><div class="contact-column">'+aiPanel()+(own?'':personPanel())+'</div></div>';
 }
 let intended='desk';
 function render(){
@@ -78,8 +83,9 @@ document.addEventListener('submit',async e=>{
   if(['login','register'].includes(action))history.replaceState(null,'','#'+intended);
   if(action==='logout'){intended='desk';history.replaceState(null,'','#home')}
   await refresh();
-  if(action==='review')notify('submitted');else if(['status','case','moderate'].includes(action))notify('saved');
+  if(action==='review')notify('submitted');else if(action==='ask')notify('questionSent');else if(['status','case','moderate'].includes(action))notify('saved');
   if(action==='chat'){el('ask').scrollIntoView();const h=document.querySelector('.history');h.scrollTop=h.scrollHeight}
+  if(action==='ask')el('ask-person').scrollIntoView();
  }catch(error){const key=Object.hasOwn(locales[lang],error.message)?error.message:'unavailable';f.querySelector('.feedback').textContent=t(key)}
  finally{loading=false;f.querySelectorAll('button').forEach(btn=>btn.disabled=false)}
 });

@@ -7,6 +7,11 @@ small,.hero p,.grid p,aside p,.review-cta p,.review-shot cite,.plain,summary spa
 .grid article,.workspace section,.narrow{background:var(--surface);border-color:var(--line);box-shadow:var(--shadow)}
 .grid article{border-top-color:var(--accent)}
 .workspace aside{background:var(--surface-soft);border:1px solid var(--line);box-shadow:var(--shadow)}
+.contact-column{display:grid;gap:18px;align-content:start}
+.contact-column aside{margin:0}
+#ask-person{background:var(--surface)}
+.exchange{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.awaiting{color:var(--muted);font-size:.9rem;font-style:italic;margin:6px 0 12px}
 input,textarea,select{background:var(--field);border-color:var(--field-line);color:var(--ink)}
 input:focus,textarea:focus,select:focus{outline:2px solid #b2995d;outline-offset:2px}
 .btn,button:not(.soft):not(.navdesk):not(.theme-switch){background:var(--accent);color:var(--accent-text)}

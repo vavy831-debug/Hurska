@@ -18,6 +18,7 @@ async function limit(key,max,duration){
   if(row.count>max)fail(429,'limit');
 }
 const chatSchema='CREATE TABLE IF NOT EXISTS turns(id INTEGER PRIMARY KEY,uid TEXT,question TEXT,answer TEXT)';
+const askTitle='Запитання до Ксенії';
 async function chat(user,b){
   if(!process.env.OPENAI_API_KEY)fail(503,'offline');
   const question=field(b,'question',2000);
@@ -27,11 +28,25 @@ async function chat(user,b){
   const history=await sql('SELECT question,answer FROM turns WHERE uid=? ORDER BY id DESC LIMIT 8',user.id);
   const input=history.reverse().flatMap(t=>[{role:'user',content:t.question},{role:'assistant',content:t.answer}]);
   input.push({role:'user',content:question});
-  const result=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(40000),headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-4.1-mini',store:false,instructions:rules+' Selected language: '+lang,input,max_output_tokens:650})});
-  if(!result.ok)fail(502,'unavailable');
+  let result;
+  try {
+    result=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(40000),headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-4.1-mini',store:false,instructions:rules+' Selected language: '+lang,input,max_output_tokens:650})});
+  } catch(error) {
+    console.error('OpenAI connection failed:',error?.name||'network_error');
+    fail(502,'ai_network');
+  }
+  if(!result.ok){
+    const error=(await result.json().catch(()=>({}))).error||{};
+    console.error('OpenAI request failed:',result.status,String(error.code||error.type||'unknown').slice(0,80));
+    if(result.status===401)fail(502,'ai_auth');
+    if(result.status===403)fail(502,'ai_access');
+    if(result.status===429 && error.code==='insufficient_quota')fail(503,'ai_quota');
+    if(result.status===429)fail(429,'ai_rate');
+    fail(502,'ai_unavailable');
+  }
   const output=(await result.json()).output||[];
   const answer=output.flatMap(m=>(m.content||[]).map(c=>c.text||c.refusal||'')).join('\n').trim();
-  if(!answer)fail(502,'unavailable');
+  if(!answer)fail(502,'ai_unavailable');
   await sql('INSERT INTO turns(uid,question,answer) VALUES(?,?,?)',user.id,question,answer);
   return {answer};
 }
@@ -75,6 +90,13 @@ async function run(req,res){
   }
   if(!user)fail(401,'credentials');
   if(b.action==='logout'){await sql('DELETE FROM sessions WHERE token=?',digest(raw));res.setHeader('Set-Cookie','sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');return {}}
+  if(b.action==='ask'){
+    if(owner)fail(403,'denied');
+    const question=field(b,'question',2000);
+    await limit('ask:'+user.id,10,86400000);
+    await sql('INSERT INTO cases(id,uid,title,region,details,created) VALUES(?,?,?,?,?,?)',randomUUID(),user.id,askTitle,'other',question,Date.now());
+    return {};
+  }
   if(b.action==='chat')return chat(user,b);
   if(b.action==='case'){
     const uid=owner?field(b,'uid'):user.id;

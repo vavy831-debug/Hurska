@@ -64,10 +64,22 @@ pending|На модерації|На модерации|Zur Freigabe|Awaiting re
 publish|Опублікувати|Опубликовать|Veröffentlichen|Publish
 hide|Приховати|Скрыть|Ausblenden|Hide
 ask|Запитати асистента Ксенії|Спросить ассистента Ксении|Ksenias Assistenten fragen|Ask Ksenia’s assistant
+askAi|Запитати ШІ|Спросить ИИ|KI fragen|Ask AI
+askKsenia|Запитати Ксенію|Спросить Ксению|Ksenia fragen|Ask Ksenia
+personal|Особисте звернення|Личное обращение|Persönliche Anfrage|Personal request
+humanText|Напишіть Ксенії особисто. Ваше запитання з’явиться у її кабінеті, а відповідь — тут після перевірки.|Напишите Ксении лично. Ваш вопрос появится в её кабинете, а ответ — здесь после проверки.|Schreiben Sie Ksenia persönlich. Ihre Frage erscheint in ihrem Bereich, die Antwort später hier.|Write to Ksenia personally. Your question will appear in her workspace, and her reply will appear here.
 ai|ШІ-асистент Ксенії|ИИ-ассистент Ксении|Ksenias KI-Assistent|Ksenia’s AI assistant
 aiText|Опишіть запит, країну та установу. ШІ-асистент допоможе з наступними кроками. Не надсилайте номери документів.|Опишите вопрос, страну и ведомство. ИИ-ассистент поможет определить следующие шаги. Не отправляйте номера документов.|Beschreiben Sie Ihr Anliegen, Land und Behörde. Der KI-Assistent hilft bei den nächsten Schritten. Bitte keine Dokumentennummern senden.|Describe your question, country and authority. The AI assistant will help with next steps. Please do not send document numbers.
 question|Ваше запитання|Ваш вопрос|Ihre Frage|Your question
+questionSent|Запитання надіслано Ксенії.|Вопрос отправлен Ксении.|Ihre Frage wurde an Ksenia gesendet.|Your question was sent to Ksenia.
+answerPending|Очікуємо відповіді Ксенії.|Ожидаем ответа Ксении.|Warten auf Ksenias Antwort.|Waiting for Ksenia’s reply.
 offline|ШІ-чат ще не підключено. Спробуйте пізніше.|ИИ-чат ещё не подключён. Попробуйте позже.|Der KI-Chat ist noch nicht verbunden. Bitte versuchen Sie es später.|The AI chat is not connected yet. Please try again later.
+ai_auth|Ключ ШІ-сервісу відхилено. Повідомте власницю сайту.|Ключ ИИ-сервиса отклонён. Сообщите владелице сайта.|Der KI-Schlüssel wurde abgelehnt. Bitte informieren Sie die Betreiberin.|The AI key was rejected. Please tell the site owner.
+ai_access|ШІ-модель недоступна для цього проєкту. Повідомте власницю сайту.|ИИ-модель недоступна для этого проекта. Сообщите владелице сайта.|Das KI-Modell ist für dieses Projekt nicht verfügbar. Bitte informieren Sie die Betreiberin.|The AI model is unavailable for this project. Please tell the site owner.
+ai_quota|Ліміт або баланс ШІ-сервісу вичерпано. Спробуйте пізніше.|Лимит или баланс ИИ-сервиса исчерпан. Попробуйте позже.|Das Guthaben oder Limit des KI-Dienstes ist aufgebraucht. Bitte versuchen Sie es später.|The AI service balance or limit is exhausted. Please try again later.
+ai_rate|ШІ-сервіс тимчасово обмежив запити. Спробуйте пізніше.|ИИ-сервис временно ограничил запросы. Попробуйте позже.|Der KI-Dienst begrenzt Anfragen vorübergehend. Bitte versuchen Sie es später.|The AI service is temporarily limiting requests. Please try again later.
+ai_network|Немає зв’язку з ШІ-сервісом. Спробуйте пізніше.|Нет связи с ИИ-сервисом. Попробуйте позже.|Der KI-Dienst ist nicht erreichbar. Bitte versuchen Sie es später.|The AI service cannot be reached. Please try again later.
+ai_unavailable|ШІ-сервіс не зміг відповісти. Спробуйте пізніше.|ИИ-сервис не смог ответить. Попробуйте позже.|Der KI-Dienst konnte nicht antworten. Bitte versuchen Sie es später.|The AI service could not respond. Please try again later.
 themeLight|Світла тема|Светлая тема|Helles Design|Light theme
 themeDark|Темна тема|Тёмная тема|Dunkles Design|Dark theme
 saved|Збережено|Сохранено|Gespeichert|Saved
