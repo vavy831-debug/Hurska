@@ -35,6 +35,13 @@ try{
   assert.equal((await call('chat',{question:'General question',lang:'uk'},cookies.guest)).value.answer,'Test AI reply');
   globalThis.fetch=originalFetch;
   assert.equal((await call(null,{},cookies.guest)).value.turns.length,1);
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.AI_PROVIDER;
+  process.env.OPENAI_API_KEY='must-not-use-openai';
+  assert.equal((await call(null)).value.ai,false);
+  assert.equal((await call('chat',{question:'Should stay offline',lang:'uk'},cookies.guest)).statusCode,503);
+  process.env.GEMINI_API_KEY='local-test-key';
+  process.env.AI_PROVIDER='gemini';
   const setup=await call('owner_setup',{email:'owner@example.test',password:'safe-local-test-password',code:'local-test-setup-token'});
   assert.equal(setup.statusCode,200);
   cookies.owner=setup.headers['Set-Cookie'].split(';')[0];

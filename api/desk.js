@@ -21,7 +21,7 @@ const chatSchema='CREATE TABLE IF NOT EXISTS turns(id INTEGER PRIMARY KEY,uid TE
 const askTitle='Запитання до Ксенії';
 function aiProvider(){
   const configured=process.env.AI_PROVIDER?.toLowerCase();
-  return configured==='gemini'||configured==='openai'?configured:process.env.GEMINI_API_KEY?'gemini':'openai';
+  return configured==='openai'?'openai':'gemini';
 }
 function aiReady(){return aiProvider()==='gemini'?!!process.env.GEMINI_API_KEY:!!process.env.OPENAI_API_KEY}
 async function geminiAnswer(history,question,lang){
