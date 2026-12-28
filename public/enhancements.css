@@ -37,6 +37,16 @@ input:focus,textarea:focus,select:focus{outline:2px solid #b2995d;outline-offset
 .grid article,.steps article,.review-shot{transition:transform .25s ease,box-shadow .25s ease}
 .grid article:hover,.steps article:hover,.review-shot:hover{transform:translateY(-5px);box-shadow:0 22px 45px #142e2530}
 .process{display:grid;grid-template-columns:.7fr 1.3fr;gap:40px;align-items:start;border-top:1px solid var(--line)}
+.about{border-top:1px solid var(--line);max-width:920px}
+.about p{color:var(--muted);font-size:1.08rem;line-height:1.75}
+.guest-section{border-top:1px solid var(--line)}
+.guest-section>p{max-width:760px;color:var(--muted)}
+.guest-section>form{max-width:420px;margin:24px 0}
+.guest-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:25px}
+.guest-grid aside{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:25px;box-shadow:var(--shadow)}
+.guest-grid aside p{color:var(--muted)}
+.guest-grid .history{max-height:360px}
+.guest-grid .refresh-messages{margin-top:12px}
 .process>div:first-child{position:sticky;top:24px}
 .process>div:first-child p{color:var(--muted);max-width:380px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
@@ -50,6 +60,6 @@ button:hover,.btn:hover,.soft:hover,.navdesk:hover{filter:brightness(1.08)}
 @keyframes rise-in{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
 @keyframes art-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @media(max-width:1100px){.process{grid-template-columns:1fr}.process>div:first-child{position:static}}
-@media(max-width:800px){.hero{min-height:0}.art{min-height:280px;aspect-ratio:1.5}.steps{grid-template-columns:1fr}.steps article{min-height:0}.step-number{margin-bottom:12px}.theme-switch{padding:8px 12px}.process{gap:12px}}
+@media(max-width:800px){.hero{min-height:0}.art{min-height:280px;aspect-ratio:1.5}.steps,.guest-grid{grid-template-columns:1fr}.steps article{min-height:0}.step-number{margin-bottom:12px}.theme-switch{padding:8px 12px}.process{gap:12px}}
 @media(max-width:520px){header{gap:8px}header select{max-width:115px;padding-right:20px;font-size:.83rem}.theme-switch{font-size:.79rem}.art{aspect-ratio:1.1}.hero-actions .btn,.hero-actions .soft{width:100%;text-align:center}}
 @media(prefers-reduced-motion:reduce){.hero-copy,.art{animation:none}.grid article,.steps article,.review-shot,.theme-switch{transition:none}}

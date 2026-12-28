@@ -1,4 +1,4 @@
-import {randomUUID,randomBytes} from 'node:crypto';
+import {randomUUID,randomBytes,timingSafeEqual} from 'node:crypto';
 import {init,sql} from '../db.js';
 import {hash,matches,digest} from '../auth.js';
 import rules from '../assistant-rules.js';
@@ -19,14 +19,40 @@ async function limit(key,max,duration){
 }
 const chatSchema='CREATE TABLE IF NOT EXISTS turns(id INTEGER PRIMARY KEY,uid TEXT,question TEXT,answer TEXT)';
 const askTitle='Запитання до Ксенії';
-async function chat(user,b){
-  if(!process.env.OPENAI_API_KEY)fail(503,'offline');
-  const question=field(b,'question',2000);
-  const lang=choice(b.lang,['uk','ru','de','en']);
-  await limit('ai:'+user.id,25,86400000);
-  await limit('all-ai',250,86400000);
-  const history=await sql('SELECT question,answer FROM turns WHERE uid=? ORDER BY id DESC LIMIT 8',user.id);
-  const input=history.reverse().flatMap(t=>[{role:'user',content:t.question},{role:'assistant',content:t.answer}]);
+function aiProvider(){
+  const configured=process.env.AI_PROVIDER?.toLowerCase();
+  return configured==='gemini'||configured==='openai'?configured:process.env.GEMINI_API_KEY?'gemini':'openai';
+}
+function aiReady(){return aiProvider()==='gemini'?!!process.env.GEMINI_API_KEY:!!process.env.OPENAI_API_KEY}
+async function geminiAnswer(history,question,lang){
+  const model=process.env.GEMINI_MODEL||'gemini-3.5-flash-lite';
+  if(!/^[a-z0-9._-]+$/i.test(model))fail(503,'ai_unavailable');
+  const contents=history.flatMap(turn=>[
+    {role:'user',parts:[{text:turn.question}]},
+    {role:'model',parts:[{text:turn.answer}]}
+  ]);
+  contents.push({role:'user',parts:[{text:question}]});
+  let result;
+  try{
+    result=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
+      method:'POST',signal:AbortSignal.timeout(40000),
+      headers:{'x-goog-api-key':process.env.GEMINI_API_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({systemInstruction:{parts:[{text:rules+' Selected language: '+lang}]},contents,generationConfig:{maxOutputTokens:1024}})
+    });
+  }catch(error){console.error('Gemini connection failed:',error?.name||'network_error');fail(502,'ai_network')}
+  if(!result.ok){
+    const error=(await result.json().catch(()=>({}))).error||{};
+    console.error('Gemini request failed:',result.status,String(error.status||error.code||'unknown').slice(0,80));
+    if(result.status===401||result.status===403)fail(502,'ai_auth');
+    if(result.status===404||result.status===400)fail(502,'ai_access');
+    if(result.status===429)fail(429,'ai_rate');
+    fail(502,'ai_unavailable');
+  }
+  const response=await result.json();
+  return (response.candidates?.[0]?.content?.parts||[]).filter(part=>!part.thought).map(part=>part.text||'').join('\n').trim();
+}
+async function openaiAnswer(history,question,lang){
+  const input=history.flatMap(t=>[{role:'user',content:t.question},{role:'assistant',content:t.answer}]);
   input.push({role:'user',content:question});
   let result;
   try {
@@ -45,7 +71,16 @@ async function chat(user,b){
     fail(502,'ai_unavailable');
   }
   const output=(await result.json()).output||[];
-  const answer=output.flatMap(m=>(m.content||[]).map(c=>c.text||c.refusal||'')).join('\n').trim();
+  return output.flatMap(m=>(m.content||[]).map(c=>c.text||c.refusal||'')).join('\n').trim();
+}
+async function chat(user,b){
+  if(!aiReady())fail(503,'offline');
+  const question=field(b,'question',2000);
+  const lang=choice(b.lang,['uk','ru','de','en']);
+  await limit('ai:'+user.id,25,86400000);
+  await limit('all-ai',250,86400000);
+  const history=await sql('SELECT question,answer FROM turns WHERE uid=? ORDER BY id DESC LIMIT 8',user.id);
+  const answer=aiProvider()==='gemini'?await geminiAnswer(history.reverse(),question,lang):await openaiAnswer(history.reverse(),question,lang);
   if(!answer)fail(502,'ai_unavailable');
   await sql('INSERT INTO turns(uid,question,answer) VALUES(?,?,?)',user.id,question,answer);
   return {answer};
@@ -56,15 +91,60 @@ async function run(req,res){
   const raw=req.headers.cookie?.match(/(?:^|; *)sid=([a-f0-9]{64})(?:;|$)/)?.[1]||'';
   const [user]=await sql('SELECT u.id,u.name,u.email,u.role FROM users u JOIN sessions s ON s.uid=u.id WHERE token=? AND expires>?',digest(raw),Date.now());
   const owner=user?.role==='owner';
+  const guestRaw=req.headers.cookie?.match(/(?:^|; *)guest_sid=([a-f0-9]{64})(?:;|$)/)?.[1]||'';
+  const [guest]=guestRaw?await sql('SELECT id,name FROM guest_threads WHERE token_hash=? AND updated>?',digest(guestRaw),Date.now()-30*86400000):[];
   if(req.method==='GET'){
     const reviews=await sql("SELECT alias,body FROM reviews WHERE state='published' ORDER BY created DESC LIMIT 30");
-    if(!user)return {reviews};
+    const guestMessages=guest?await sql('SELECT side,body,created FROM guest_messages WHERE tid=? ORDER BY created LIMIT 100',guest.id):[];
+    if(!user)return {reviews,guest:guest?{name:guest.name,messages:guestMessages}:null,turns:guest?await sql('SELECT question,answer FROM (SELECT * FROM turns WHERE uid=? ORDER BY id DESC LIMIT 20) ORDER BY id','guest:'+guest.id):[],ai:aiReady()};
     const cases=owner?await sql('SELECT c.*,u.name FROM cases c JOIN users u ON c.uid=u.id ORDER BY created DESC'):await sql('SELECT * FROM cases WHERE uid=? ORDER BY created DESC',user.id);
-    return {user,reviews,cases,clients:owner?await sql("SELECT id,name,email FROM users WHERE role!='owner' ORDER BY name"):[],pending:owner?await sql("SELECT id,alias,body FROM reviews WHERE state='pending' ORDER BY created"):[],turns:await sql('SELECT question,answer FROM (SELECT * FROM turns WHERE uid=? ORDER BY id DESC LIMIT 20) ORDER BY id',user.id),ai:!!process.env.OPENAI_API_KEY};
+    const guestThreads=owner?await sql('SELECT id,name,created,updated FROM guest_threads ORDER BY updated DESC LIMIT 100'):[];
+    const guestInbox=owner?await sql('SELECT tid,side,body,created FROM guest_messages ORDER BY created DESC LIMIT 500'):[];
+    return {user,reviews,cases,clients:owner?await sql("SELECT id,name,email FROM users WHERE role!='owner' ORDER BY name"):[],pending:owner?await sql("SELECT id,alias,body FROM reviews WHERE state='pending' ORDER BY created"):[],turns:await sql('SELECT question,answer FROM (SELECT * FROM turns WHERE uid=? ORDER BY id DESC LIMIT 20) ORDER BY id',user.id),guest:guest?{name:guest.name,messages:guestMessages}:null,guestThreads,guestInbox,ai:aiReady()};
   }
   if(req.method!=='POST')fail(405,'invalid');
   const b=await bodyOf(req);
   if(!b||typeof b!=='object'||JSON.stringify(b).length>18000)fail(400,'invalid');
+  if(b.action==='guest_start'){
+    if(guest)return {};
+    const name=field(b,'name',100);
+    const address=process.env.VERCEL?req.headers['x-vercel-forwarded-for']:req.socket.remoteAddress;
+    await limit('guest-start:'+address,5,86400000);
+    const token=randomBytes(32).toString('hex');
+    const now=Date.now();
+    await sql('INSERT INTO guest_threads(id,token_hash,name,created,updated) VALUES(?,?,?,?,?)',randomUUID(),digest(token),name,now,now);
+    res.setHeader('Set-Cookie','guest_sid='+token+'; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000'+(process.env.VERCEL||process.env.NODE_ENV==='production'?'; Secure':''));
+    return {};
+  }
+  if(b.action==='guest_message'){
+    if(!guest)fail(401,'guest_missing');
+    await limit('guest-message:'+guest.id,20,86400000);
+    const now=Date.now();
+    await sql('INSERT INTO guest_messages(id,tid,side,body,created) VALUES(?,?,?,?,?)',randomUUID(),guest.id,'guest',field(b,'message',2000),now);
+    await sql('UPDATE guest_threads SET updated=? WHERE id=?',now,guest.id);
+    return {};
+  }
+  if(b.action==='chat'&&!user){
+    if(!guest)fail(401,'guest_missing');
+    return chat({id:'guest:'+guest.id},b);
+  }
+  if(b.action==='owner_setup'){
+    const address=process.env.VERCEL?req.headers['x-vercel-forwarded-for']:req.socket.remoteAddress;
+    await limit('owner-setup:'+address,5,86400000);
+    const email=field(b,'email',254).toLowerCase();
+    const code=field(b,'code',200);
+    const expected=process.env.OWNER_SETUP_TOKEN||'';
+    if(!expected||!process.env.OWNER_EMAIL||email!==process.env.OWNER_EMAIL.toLowerCase()||code.length!==expected.length||!timingSafeEqual(Buffer.from(code),Buffer.from(expected)))fail(403,'denied');
+    if(typeof b.password!=='string'||b.password.length<12||b.password.length>256)fail(400,'invalid');
+    if((await sql("SELECT id FROM users WHERE role='owner' LIMIT 1")).length)fail(409,'taken');
+    const uid=randomUUID();
+    const created=await sql("INSERT INTO users(id,name,email,hash,role) VALUES(?,?,?,?,'owner') ON CONFLICT(email) DO NOTHING RETURNING id",uid,'Ксенія Гурська',email,await hash(b.password));
+    if(!created.length)fail(409,'taken');
+    const token=randomBytes(32).toString('hex');
+    await sql('INSERT INTO sessions VALUES(?,?,?)',digest(token),uid,Date.now()+7*86400000);
+    res.setHeader('Set-Cookie','sid='+token+'; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800'+(process.env.VERCEL||process.env.NODE_ENV==='production'?'; Secure':''));
+    return {};
+  }
   if(['login','register'].includes(b.action)){
     const email=field(b,'email',254).toLowerCase();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))fail(400,'invalid');
@@ -110,6 +190,14 @@ async function run(req,res){
   if(!owner)fail(403,'denied');
   if(b.action==='status'){await sql('UPDATE cases SET status=?,note=? WHERE id=?',choice(b.status,['new','working','waiting','done']),String(b.note||'').slice(0,2000),field(b,'id'));return {}}
   if(b.action==='moderate'){await sql('UPDATE reviews SET state=? WHERE id=?',choice(b.state,['published','hidden']),field(b,'id'));return {}}
+  if(b.action==='guest_reply'){
+    const tid=field(b,'tid');
+    if(!(await sql('SELECT id FROM guest_threads WHERE id=?',tid)).length)fail(404,'invalid');
+    const now=Date.now();
+    await sql('INSERT INTO guest_messages(id,tid,side,body,created) VALUES(?,?,?,?,?)',randomUUID(),tid,'owner',field(b,'message',2000),now);
+    await sql('UPDATE guest_threads SET updated=? WHERE id=?',now,tid);
+    return {};
+  }
   fail(400,'invalid');
 }
 export default async function handle(req,res){

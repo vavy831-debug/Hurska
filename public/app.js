@@ -26,9 +26,17 @@ function publicPage(){
  const steps=[1,2,3].map(i=>'<article><span class="step-number">0'+i+'</span><h3>'+t('step'+i)+'</h3><p>'+t('stepText'+i)+'</p></article>').join('');
  const reviews=data.reviews.length?data.reviews.map(r=>reviewCard([r.body,r.alias])).join(''):reviewSamples[lang].map(r=>reviewCard(r,true)).join('');
  const reviewCta='<section id="write" class="review-cta"><small>'+t('reviews')+'</small><h3>'+t('reviewPrompt')+'</h3><p>'+t('reviewCta')+'</p>'+link('register','register','btn')+' '+link('login','login','soft')+'</section>';
- return '<section class="hero"><div class="hero-copy"><small class="eyebrow">'+t('practice')+'</small><h1>'+t('hero')+'<br><i>'+t('hero2')+'</i></h1><p>'+t('intro')+'</p><div class="hero-actions">'+link('case','open','btn')+' '+link('ask','askAi','soft')+' '+link('ask-person','askKsenia','soft')+'</div></div><div class="art"><img src="/themis.png" alt="'+t('themisAlt')+'" loading="eager" decoding="async"><span class="art-caption">'+t('artCaption')+'</span></div></section><section id="services"><small>'+t('practice')+'</small><h2>'+t('serviceTitle')+'</h2><div class="grid">'+services+'</div></section><section id="process" class="process"><div><small>'+t('process')+'</small><h2>'+t('processTitle')+'</h2><p>'+t('processIntro')+'</p></div><div class="steps">'+steps+'</div></section><section id="reviews"><div class="sectionhead"><div><small>'+t('reviewDemo')+'</small><h2>'+t('reviews')+'</h2></div>'+link('write','write','soft')+'</div><div class="quotes">'+reviews+'</div>'+reviewCta+'</section>';
+ return '<section class="hero"><div class="hero-copy"><small class="eyebrow">'+t('practice')+'</small><h1>'+t('hero')+'<br><i>'+t('hero2')+'</i></h1><p>'+t('intro')+'</p><div class="hero-actions">'+link('case','open','btn')+' '+link('ask','askAi','soft')+' '+link('ask-person','askKsenia','soft')+'</div></div><div class="art"><img src="/themis.png" alt="'+t('themisAlt')+'" loading="eager" decoding="async"><span class="art-caption">'+t('artCaption')+'</span></div></section><section id="services"><small>'+t('practice')+'</small><h2>'+t('serviceTitle')+'</h2><div class="grid">'+services+'</div></section><section id="about" class="about"><small>'+t('about')+'</small><h2>'+t('brand')+'</h2><p>'+t('bio1')+'</p><p>'+t('bio2')+'</p><p>'+t('bio3')+'</p></section><section id="process" class="process"><div><small>'+t('process')+'</small><h2>'+t('processTitle')+'</h2><p>'+t('processIntro')+'</p></div><div class="steps">'+steps+'</div></section>'+guestArea()+'<section id="reviews"><div class="sectionhead"><div><small>'+t('reviewDemo')+'</small><h2>'+t('reviews')+'</h2></div>'+link('write','write','soft')+'</div><div class="quotes">'+reviews+'</div>'+reviewCta+'</section>';
+}
+function guestArea(){
+ if(data.user)return '<section class="guest-section"><small>'+t('personal')+'</small><h2>'+t('askKsenia')+' / '+t('askAi')+'</h2><p>'+t('guestIntro')+'</p>'+link('desk','desk','btn')+'</section>';
+ const start=data.guest?'':form('guest_start',input('name','name',100)+button('send'));
+ const messages=(data.guest?.messages||[]).map(m=>'<p class="bubble '+(m.side==='guest'?'mine':'')+'">'+esc(m.body)+'</p>').join('');
+ const aiHistory=(data.turns||[]).map(turn=>'<p class="bubble mine">'+esc(turn.question)+'</p><p class="bubble">'+esc(turn.answer)+'</p>').join('');
+ return '<section class="guest-section"><small>'+t('personal')+'</small><h2>'+t('askKsenia')+' / '+t('askAi')+'</h2><p>'+t('guestIntro')+'</p>'+start+(data.guest?'<div class="guest-grid"><aside id="ask-person"><h3>'+t('guestMessages')+'</h3><div class="history">'+messages+'</div>'+form('guest_message',area('message','message',2000)+button('send'))+'<button type="button" class="soft refresh-messages">'+t('refresh')+'</button></aside><aside id="ask"><h3>'+t('ai')+'</h3><p>'+t('aiPrivacy')+'</p><div class="history">'+aiHistory+'</div>'+form('chat',area('question','question',2000)+button('send'))+'</aside></div>':'<div id="ask-person"></div><div id="ask"></div>')+'</section>';
 }
 function access(route){
+ if(route==='owner-setup')return '<section class="narrow"><small>'+t('owner')+'</small><h2>'+t('ownerSetup')+'</h2>'+form('owner_setup',input('email','Email',254,'email','autocomplete="email"')+input('password','password',256,'password','minlength="12" autocomplete="new-password"')+input('code','setupCode',200)+button('ownerSetup'))+'</section>';
  const signup=route==='register';
  return '<section class="narrow"><small>'+t('desk')+'</small><h2>'+t(signup?'register':'login')+'</h2>'+form(signup?'register':'login',(signup?input('name','name',100):'')+input('email','Email',254,'email','autocomplete="email"')+input('password','password',256,'password',signup?'minlength="12" autocomplete="new-password"':'autocomplete="current-password"')+(signup?'<small>'+t('length')+'</small>':'')+button(signup?'register':'login'))+link(signup?'login':'register',signup?'login':'register','under')+'</section>';
 }
@@ -48,7 +56,8 @@ function dashboard(){
  const newCase=form('case',choose+input('title','title')+'<label>'+t('region')+'<select name="region">'+['ua','de','other'].map(k=>option(k,t(k))).join('')+'</select></label>'+area('details','details',4000)+button('send'));
  const roster=own?'<section><h3>'+t('clients')+'</h3>'+data.clients.map(c=>'<details><summary>'+esc(c.name)+'</summary><p>'+esc(c.email)+'</p>'+data.cases.filter(k=>k.uid===c.id).map(k=>'<p>'+esc(k.title)+' · '+t(k.status)+'</p>').join('')+'</details>').join('')+'</section>':'';
  const moderation=own?'<section><h3>'+t('pending')+'</h3>'+data.pending.map(r=>form('moderate','<p>'+esc(r.alias)+' · '+esc(r.body)+'</p><input type="hidden" name="id" value="'+esc(r.id)+'"><div><button name="state" value="published">'+t('publish')+'</button> <button class="soft" name="state" value="hidden">'+t('hide')+'</button></div>')).join('')+'</section>':'';
- return '<div class="sectionhead"><div><small>'+esc(data.user.name)+'</small><h1 class="deskTitle">'+t(own?'owner':'desk')+'</h1></div>'+form('logout',button('logout'))+'</div><div class="workspace"><div><section><h3>'+t('cases')+'</h3>'+(cases||'<p>'+t('empty')+'</p>')+'</section><section id="case"><h3>'+t('open')+'</h3>'+newCase+'</section>'+roster+moderation+'<section id="write"><h3>'+t('write')+'</h3>'+form('review',input('alias','alias',80)+area('body','review',1200)+button('send'))+'</section></div><div class="contact-column">'+aiPanel()+(own?'':personPanel())+'</div></div>';
+ const inbox=own?'<section><h3>'+t('guestInbox')+'</h3>'+(data.guestThreads.length?data.guestThreads.map(thread=>{const messages=data.guestInbox.filter(m=>m.tid===thread.id).reverse().map(m=>'<p class="bubble '+(m.side==='guest'?'mine':'')+'">'+esc(m.body)+'</p>').join('');return '<details><summary>'+esc(thread.name)+' · '+new Intl.DateTimeFormat(lang).format(thread.updated)+'</summary><div class="history">'+messages+'</div>'+form('guest_reply','<input type="hidden" name="tid" value="'+esc(thread.id)+'">'+area('message','message',2000)+button('send'))+'</details>'}).join(''):'<p>'+t('empty')+'</p>')+'</section>':'';
+ return '<div class="sectionhead"><div><small>'+esc(data.user.name)+'</small><h1 class="deskTitle">'+t(own?'owner':'desk')+'</h1></div>'+form('logout',button('logout'))+'</div><div class="workspace"><div>'+inbox+'<section><h3>'+t('cases')+'</h3>'+(cases||'<p>'+t('empty')+'</p>')+'</section><section id="case"><h3>'+t('open')+'</h3>'+newCase+'</section>'+roster+moderation+'<section id="write"><h3>'+t('write')+'</h3>'+form('review',input('alias','alias',80)+area('body','review',1200)+button('send'))+'</section></div><div class="contact-column">'+aiPanel()+(own?'':personPanel())+'</div></div>';
 }
 let intended='desk';
 function render(){
@@ -57,9 +66,9 @@ function render(){
  el('language').value=lang;el('brand').textContent=t('brand');el('foot').textContent=t('brand')+' · '+t('practice');
  el('theme').textContent=theme==='dark'?'☀ '+t('themeLight'):'☾ '+t('themeDark');
  el('theme').setAttribute('aria-pressed',String(theme==='dark'));
- el('nav').innerHTML=link('services','services')+link('process','process')+link('reviews','reviews')+link('desk','desk','navdesk');
- const home=['home','services','process','reviews','write'].includes(route);
- if(!home&&!data.user&&!['register','login'].includes(route))intended=route;
+ el('nav').innerHTML=link('services','services')+link('about','about')+link('reviews','reviews')+link('desk','desk','navdesk');
+ const home=['home','services','about','process','reviews','write','ask','ask-person'].includes(route)&&!(data.user&&['ask','ask-person'].includes(route));
+ if(!home&&!data.user&&!['register','login','owner-setup'].includes(route))intended=route;
  el('main').innerHTML=home?publicPage():data.user?dashboard():access(route);
  if(!home&&!data.user)return window.scrollTo(0,0);
  if(!['desk','home'].includes(route))requestAnimationFrame(()=>el(route)?.scrollIntoView());else window.scrollTo(0,0);
@@ -73,6 +82,7 @@ async function refresh(){data=await request();render()}
 el('language').onchange=e=>{lang=e.target.value;localStorage.setItem('language',lang);render()};
 el('theme').onclick=()=>{theme=theme==='dark'?'light':'dark';localStorage.setItem('theme',theme);document.documentElement.dataset.theme=theme;render()};
 window.addEventListener('hashchange',render);
+document.addEventListener('click',e=>{if(e.target.closest('.refresh-messages'))refresh().catch(()=>notify('unavailable'))});
 document.addEventListener('submit',async e=>{
  e.preventDefault();if(loading)return;
  const f=e.target;const action=f.dataset.action;
@@ -80,12 +90,13 @@ document.addEventListener('submit',async e=>{
  loading=true;f.querySelectorAll('button').forEach(btn=>btn.disabled=true);f.querySelector('.feedback').textContent=t('wait');
  try{
   await request(b);
-  if(['login','register'].includes(action))history.replaceState(null,'','#'+intended);
+  if(['login','register','owner_setup'].includes(action))history.replaceState(null,'','#'+intended);
   if(action==='logout'){intended='desk';history.replaceState(null,'','#home')}
   await refresh();
-  if(action==='review')notify('submitted');else if(action==='ask')notify('questionSent');else if(['status','case','moderate'].includes(action))notify('saved');
-  if(action==='chat'){el('ask').scrollIntoView();const h=document.querySelector('.history');h.scrollTop=h.scrollHeight}
+  if(action==='review')notify('submitted');else if(action==='ask')notify('questionSent');else if(action==='guest_message')notify('guestSent');else if(['status','case','moderate','guest_reply'].includes(action))notify('saved');
+  if(action==='chat'){el('ask')?.scrollIntoView();const h=el('ask')?.querySelector('.history');if(h)h.scrollTop=h.scrollHeight}
   if(action==='ask')el('ask-person').scrollIntoView();
+  if(action==='guest_start'||action==='guest_message')el('ask-person')?.scrollIntoView();
  }catch(error){const key=Object.hasOwn(locales[lang],error.message)?error.message:'unavailable';f.querySelector('.feedback').textContent=t(key)}
  finally{loading=false;f.querySelectorAll('button').forEach(btn=>btn.disabled=false)}
 });

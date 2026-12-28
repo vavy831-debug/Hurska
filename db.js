@@ -35,6 +35,8 @@ export function init() {
       "cases(id TEXT PRIMARY KEY,uid TEXT,title TEXT,region TEXT,details TEXT,status TEXT DEFAULT 'new',note TEXT DEFAULT '',created INTEGER)",
       "reviews(id TEXT PRIMARY KEY,uid TEXT,alias TEXT,body TEXT,state TEXT DEFAULT 'pending',created INTEGER)",
       "attempts(key TEXT PRIMARY KEY,count INTEGER,until INTEGER)"
+      ,"guest_threads(id TEXT PRIMARY KEY,token_hash TEXT UNIQUE,name TEXT,created INTEGER,updated INTEGER)"
+      ,"guest_messages(id TEXT PRIMARY KEY,tid TEXT,side TEXT,body TEXT,created INTEGER)"
     ]) await sql('CREATE TABLE IF NOT EXISTS '+schema);
   })().catch(error=>{ready=undefined;throw error});
 }

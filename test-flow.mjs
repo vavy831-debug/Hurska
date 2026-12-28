@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {unlinkSync} from 'node:fs';
+import handle from './api/desk.js';
+import {sql} from './db.js';
+
+process.env.TEST_DB='.data/test-'+randomUUID()+'.db';
+process.env.OWNER_EMAIL='owner@example.test';
+process.env.OWNER_SETUP_TOKEN='local-test-setup-token';
+process.env.GEMINI_API_KEY='local-test-key';
+process.env.AI_PROVIDER='gemini';
+const cookies={};
+async function call(action,body={},cookie=''){
+  const headers={cookie,'content-type':'application/json'};
+  const req={method:action?'POST':'GET',headers,body:action?{action,...body}:undefined,socket:{remoteAddress:'127.0.0.1'}};
+  const response={statusCode:200,headers:{},setHeader(k,v){this.headers[k]=v},end(value){this.value=JSON.parse(value)}};
+  await handle(req,response);
+  return response;
+}
+try{
+  const start=await call('guest_start',{name:'Test Guest'});
+  assert.equal(start.statusCode,200);
+  cookies.guest=start.headers['Set-Cookie'].split(';')[0];
+  assert.equal((await call(null,{},cookies.guest)).value.guest.name,'Test Guest');
+  assert.equal((await call('guest_message',{message:'Question for Ksenia'},cookies.guest)).statusCode,200);
+  assert.equal((await call(null,{},cookies.guest)).value.guest.messages.length,1);
+  assert.equal((await call(null)).value.guest,null);
+  assert.equal((await call('guest_message',{message:'Intrusion'})).statusCode,401);
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async(url,options)=>{
+    assert.match(url,/generativelanguage\.googleapis\.com/);
+    assert.equal(options.headers['x-goog-api-key'],'local-test-key');
+    return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:'Test AI reply'}]}}]})};
+  };
+  assert.equal((await call('chat',{question:'General question',lang:'uk'},cookies.guest)).value.answer,'Test AI reply');
+  globalThis.fetch=originalFetch;
+  assert.equal((await call(null,{},cookies.guest)).value.turns.length,1);
+  const setup=await call('owner_setup',{email:'owner@example.test',password:'safe-local-test-password',code:'local-test-setup-token'});
+  assert.equal(setup.statusCode,200);
+  cookies.owner=setup.headers['Set-Cookie'].split(';')[0];
+  const owner=(await call(null,{},cookies.owner)).value;
+  assert.equal(owner.user.role,'owner');
+  assert.equal(owner.guestThreads.length,1);
+  assert.equal(owner.guestInbox.length,1);
+  const tid=owner.guestThreads[0].id;
+  assert.equal((await call('guest_reply',{tid,message:'Hello from Ksenia'},cookies.owner)).statusCode,200);
+  assert.equal((await call(null,{},cookies.guest)).value.guest.messages[1].body,'Hello from Ksenia');
+  assert.equal((await call('owner_setup',{email:'owner@example.test',password:'another-safe-password',code:'local-test-setup-token'})).statusCode,409);
+  console.log('Guest, Gemini, owner and reply flow passed.');
+}finally{
+  for(const suffix of ['','-wal','-shm'])try{unlinkSync(process.env.TEST_DB+suffix)}catch{}
+}
+
