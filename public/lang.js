@@ -2,11 +2,14 @@ const entries = `
 brand|Ксенія Гурська|Ксения Гурская|Ksenia Hurska|Ksenia Hurska
 practice|Міжнародна практика|Международная практика|Internationale Praxis|International practice
 services|Послуги|Услуги|Leistungen|Services
+process|Як ми працюємо|Как мы работаем|So arbeiten wir|How it works
 reviews|Відгуки|Отзывы|Stimmen|Reviews
 desk|Кабінет|Кабинет|Mein Bereich|My account
 hero|Ваші документи|Ваши документы|Ihre Unterlagen|Your documents
 hero2|без кордонів.|без границ.|ohne Grenzen.|across borders.
 intro|Допоможу розібратися із запитом, зібрати матеріали та підготувати документи для України, Німеччини й інших країн.|Помогу разобраться с запросом, собрать материалы и подготовить документы для Украины, Германии и других стран.|Ich kläre mit Ihnen Ihr Anliegen und unterstütze Sie bei der Vorbereitung Ihrer Unterlagen für die Ukraine, Deutschland und weitere Länder.|I help you clarify your request, gather the right information and prepare paperwork for Ukraine, Germany and beyond.
+themisAlt|Скульптура Феміди з терезами правосуддя|Скульптура Фемиды с весами правосудия|Skulptur der Justitia mit Waage|Sculpture of Lady Justice holding scales
+artCaption|Ясність у кожному кроці|Ясность на каждом шаге|Klarheit bei jedem Schritt|Clarity at every step
 open|Подати звернення|Подать обращение|Anfrage stellen|Start a case
 ua|Україна|Украина|Ukraine|Ukraine
 de|Німеччина|Германия|Deutschland|Germany
@@ -18,7 +21,18 @@ s2|Формуляри Jobcenter|Формуляры Jobcenter|Jobcenter-Formulare
 d2|Впорядковуємо відомості про житло, майно та доходи для заповнення формулярів.|Собираем сведения о жилье, имуществе и доходах для заполнения формуляров.|Wir ordnen Angaben zu Unterkunft, Vermögen und Einkommen für Ihre Formulare.|We organise housing, asset and income details for your paperwork.
 s3|Міжнародні запити|Международные запросы|Internationale Anliegen|Cross-border requests
 d3|Визначаємо країну та установу, погоджуємо перелік матеріалів і терміни.|Определяем страну и ведомство, согласуем список материалов и сроки.|Wir klären Land und Behörde und stimmen Unterlagen und Zeitplan mit Ihnen ab.|We establish the country and authority, then agree on materials and timing.
+processTitle|Від першого запитання до готового документа|От первого вопроса до готового документа|Von der ersten Frage zum fertigen Dokument|From the first question to the finished document
+processIntro|Зрозумілий процес і місце, де видно стан вашого звернення.|Понятный процесс и место, где виден статус обращения.|Ein klarer Ablauf und ein Bereich, in dem Sie den Stand Ihrer Anfrage sehen.|A clear process and a place to follow your request.
+step1|Розбираємо запит|Разбираем запрос|Anliegen klären|Clarify the request
+stepText1|Визначаємо країну, установу та мету звернення.|Определяем страну, ведомство и цель обращения.|Wir klären Land, Behörde und Ziel Ihres Anliegens.|We identify the country, authority and purpose.
+step2|Збираємо відомості|Собираем сведения|Angaben sammeln|Gather details
+stepText2|Уточнюємо відсутню інформацію та перелік матеріалів.|Уточняем недостающую информацию и список материалов.|Wir ergänzen fehlende Angaben und ordnen die Unterlagen.|We clarify missing details and organise the materials.
+step3|Готуємо результат|Готовим результат|Ergebnis vorbereiten|Prepare the result
+stepText3|Готуємо документи та повідомляємо про стан роботи.|Готовим документы и сообщаем о ходе работы.|Wir bereiten die Unterlagen vor und halten Sie auf dem Laufenden.|We prepare the documents and keep you informed.
 sample|Приклад відгуку|Пример отзыва|Beispielstimme|Illustrative review
+reviewDemo|Демонстраційний приклад · тексти для макета|Демонстрационный пример · тексты для макета|Demonstrationsbeispiel · Texte für das Layout|Illustrative demo · layout examples
+reviewPrompt|Поділіться враженням|Поделитесь впечатлением|Teilen Sie Ihre Erfahrung|Share your experience
+reviewCta|Справжні відгуки проходять модерацію. Увійдіть або створіть акаунт, щоб залишити свій.|Настоящие отзывы проходят модерацию. Войдите или создайте аккаунт, чтобы оставить свой.|Echte Bewertungen werden moderiert. Melden Sie sich an oder erstellen Sie ein Konto, um Ihre zu hinterlassen.|Real reviews are moderated. Sign in or create an account to leave yours.
 r1|Після першої розмови я знала, які документи підготувати для мого звернення.|После первой беседы я знала, какие документы подготовить для обращения.|Nach dem ersten Gespräch wusste ich, welche Unterlagen ich vorbereiten sollte.|After our first conversation I knew which documents to gather.
 r2|Зручно відкрити кабінет і побачити, на якому етапі моя справа.|Удобно открыть кабинет и увидеть, на каком этапе моё дело.|In meinem Bereich konnte ich direkt sehen, wie weit mein Anliegen war.|I could open my account and see where my case stood.
 write|Написати відгук|Написать отзыв|Bewertung schreiben|Write a review
@@ -49,11 +63,13 @@ review|Текст відгуку|Текст отзыва|Bewertung|Review
 pending|На модерації|На модерации|Zur Freigabe|Awaiting review
 publish|Опублікувати|Опубликовать|Veröffentlichen|Publish
 hide|Приховати|Скрыть|Ausblenden|Hide
-ask|Запитати мене|Спросить меня|Frag mich|Ask me
-ai|ШІ-помічник Ксенії|ИИ-помощник Ксении|Ksenias KI-Assistent|Ksenia’s AI assistant
-aiText|Опишіть, для якої країни й установи готуєте документи. Ваші повідомлення отримає OpenAI. Пропустіть номери документів.|Расскажите, для какой страны и учреждения готовите документы. Ваши сообщения получит OpenAI. Пропустите номера документов.|Für welches Land und welche Behörde bereiten Sie Unterlagen vor? Ihre Nachrichten werden an OpenAI gesendet. Lassen Sie Dokumentennummern weg.|Which country and authority are you preparing documents for? Your messages are sent to OpenAI. Leave out document numbers.
+ask|Запитати асистента Ксенії|Спросить ассистента Ксении|Ksenias Assistenten fragen|Ask Ksenia’s assistant
+ai|ШІ-асистент Ксенії|ИИ-ассистент Ксении|Ksenias KI-Assistent|Ksenia’s AI assistant
+aiText|Опишіть запит, країну та установу. ШІ-асистент допоможе з наступними кроками. Не надсилайте номери документів.|Опишите вопрос, страну и ведомство. ИИ-ассистент поможет определить следующие шаги. Не отправляйте номера документов.|Beschreiben Sie Ihr Anliegen, Land und Behörde. Der KI-Assistent hilft bei den nächsten Schritten. Bitte keine Dokumentennummern senden.|Describe your question, country and authority. The AI assistant will help with next steps. Please do not send document numbers.
 question|Ваше запитання|Ваш вопрос|Ihre Frage|Your question
-offline|Чат очікує підключення. Ви можете подати звернення Ксенії.|Чат ожидает подключения. Вы можете подать обращение Ксении.|Der Chat wartet auf die Einrichtung. Sie können Ksenia eine Anfrage senden.|Chat setup is pending. You can still send Ksenia a case.
+offline|ШІ-чат ще не підключено. Спробуйте пізніше.|ИИ-чат ещё не подключён. Попробуйте позже.|Der KI-Chat ist noch nicht verbunden. Bitte versuchen Sie es später.|The AI chat is not connected yet. Please try again later.
+themeLight|Світла тема|Светлая тема|Helles Design|Light theme
+themeDark|Темна тема|Тёмная тема|Dunkles Design|Dark theme
 saved|Збережено|Сохранено|Gespeichert|Saved
 submitted|Відгук передано на модерацію.|Отзыв отправлен на модерацию.|Bewertung zur Freigabe übermittelt.|Review sent for moderation.
 unavailable|Сервіс тимчасово недоступний. Спробуйте ще раз.|Сервис временно недоступен. Попробуйте ещё раз.|Dienst vorübergehend nicht erreichbar. Bitte erneut versuchen.|Service temporarily unavailable. Please try again.

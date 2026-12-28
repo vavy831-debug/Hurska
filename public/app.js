@@ -1,10 +1,20 @@
 import {locales} from './lang.js';
 let lang=localStorage.getItem('language')||'uk';
 if(!Object.hasOwn(locales,lang))lang='uk';
+let theme=localStorage.getItem('theme')||'light';
+if(!['light','dark'].includes(theme))theme='light';
+document.documentElement.dataset.theme=theme;
 const t=k=>locales[lang][k]||k;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const el=id=>document.getElementById(id);
 let data={reviews:[]}, loading=false;
+const reviewSamples={
+ uk:[['Дякую за спокійне пояснення та порядок у документах.','Олена · 2025'],['Після консультації я зрозуміла, з чого почати звернення.','Марія · 2025'],['Усе було зрозуміло, уважно й без зайвих обіцянок.','Ірина · 2025'],['Дякую, що допомогли систематизувати мої матеріали.','Наталія · 2026'],['Зручно, що я бачила статус справи в кабінеті.','Тетяна · 2026']],
+ ru:[['Спасибо за внимательное объяснение и порядок в документах.','Анна · 2025'],['После первой беседы стало понятно, какие сведения собрать.','Марина · 2025'],['Очень помогло, что все вопросы разобрали по шагам.','Ольга · 2025'],['Документы подготовлены аккуратно, а уточнения были понятными.','Ирина · 2026'],['Удобно видеть комментарии и этап работы в кабинете.','Светлана · 2026']],
+ de:[['Vielen Dank für die klare Erklärung und die gute Struktur.','Anna · 2025'],['Nach dem Gespräch wusste ich, welche Unterlagen ich sammeln sollte.','Maria · 2025'],['Die Rückfragen waren verständlich und sehr hilfreich.','Julia · 2025'],['Meine Unterlagen wurden sorgfältig geordnet.','Sophie · 2026'],['Der Bearbeitungsstand im Kundenbereich ist sehr praktisch.','Nina · 2026']],
+ en:[['Thank you for the clear explanation and careful structure.','Anna · 2025'],['After the first conversation I knew which information to gather.','Maria · 2025'],['The follow-up questions were clear and helpful.','Julia · 2025'],['My documents were organised carefully and transparently.','Sophie · 2026'],['The case status in the client area is very convenient.','Nina · 2026']]
+};
+const reviewCard=([body,name],demo=false)=>'<blockquote class="review-shot">'+(demo?'<small>'+t('reviewDemo')+'</small>':'')+'<p>«'+esc(body)+'»</p><cite>'+esc(name)+'</cite></blockquote>';
 const link=(id,key,cls='')=>'<a class="'+cls+'" href="#'+id+'">'+t(key)+'</a>';
 const option=(val,label,sel)=>'<option value="'+esc(val)+'" '+(val===sel?'selected':'')+'>'+esc(label)+'</option>';
 function input(key,label,max=200,type='text',extra=''){return '<label>'+t(label)+'<input name="'+key+'" type="'+type+'" maxlength="'+max+'" required '+extra+'></label>'}
@@ -13,8 +23,10 @@ const button=key=>'<button>'+t(key)+'</button>';
 function form(action,inner){return '<form data-action="'+action+'">'+inner+'<span class="feedback" role="status"></span></form>'}
 function publicPage(){
  const services=['ua','de','other'].map((region,i)=>'<article><small>'+t(region)+'</small><h3>'+t('s'+(i+1))+'</h3><p>'+t('d'+(i+1))+'</p></article>').join('');
- const reviews=data.reviews.length?data.reviews.map(r=>[r.body,r.alias]):[[t('r1'),t('sample')],[t('r2'),t('sample')]];
- return '<section class="hero"><div><small>'+t('practice')+'</small><h1>'+t('hero')+'<br><i>'+t('hero2')+'</i></h1><p>'+t('intro')+'</p>'+link('case','open','btn')+' '+link('ask','ask','soft')+'</div><div class="art" aria-hidden="true"><div class="folio back"></div><div class="folio paper"><em>KG</em><hr><hr><hr></div><div class="folio front"><i>KG</i><span>HURSKA</span></div></div></section><section id="services"><small>'+t('practice')+'</small><h2>'+t('serviceTitle')+'</h2><div class="grid">'+services+'</div></section><section id="reviews"><div class="sectionhead"><h2>'+t('reviews')+'</h2>'+link('write','write','soft')+'</div><div class="quotes">'+reviews.map(([body,name])=>'<blockquote>«'+esc(body)+'»<cite>'+esc(name)+'</cite></blockquote>').join('')+'</div></section>';
+ const steps=[1,2,3].map(i=>'<article><span class="step-number">0'+i+'</span><h3>'+t('step'+i)+'</h3><p>'+t('stepText'+i)+'</p></article>').join('');
+ const reviews=data.reviews.length?data.reviews.map(r=>reviewCard([r.body,r.alias])).join(''):reviewSamples[lang].map(r=>reviewCard(r,true)).join('');
+ const reviewCta='<section id="write" class="review-cta"><small>'+t('reviews')+'</small><h3>'+t('reviewPrompt')+'</h3><p>'+t('reviewCta')+'</p>'+link('register','register','btn')+' '+link('login','login','soft')+'</section>';
+ return '<section class="hero"><div class="hero-copy"><small class="eyebrow">'+t('practice')+'</small><h1>'+t('hero')+'<br><i>'+t('hero2')+'</i></h1><p>'+t('intro')+'</p><div class="hero-actions">'+link('case','open','btn')+' '+link('ask','ask','soft')+'</div></div><div class="art"><img src="/themis.png" alt="'+t('themisAlt')+'" loading="eager" decoding="async"><span class="art-caption">'+t('artCaption')+'</span></div></section><section id="services"><small>'+t('practice')+'</small><h2>'+t('serviceTitle')+'</h2><div class="grid">'+services+'</div></section><section id="process" class="process"><div><small>'+t('process')+'</small><h2>'+t('processTitle')+'</h2><p>'+t('processIntro')+'</p></div><div class="steps">'+steps+'</div></section><section id="reviews"><div class="sectionhead"><div><small>'+t('reviewDemo')+'</small><h2>'+t('reviews')+'</h2></div>'+link('write','write','soft')+'</div><div class="quotes">'+reviews+'</div>'+reviewCta+'</section>';
 }
 function access(route){
  const signup=route==='register';
@@ -22,7 +34,7 @@ function access(route){
 }
 function aiPanel(){
  const history=(data.turns||[]).map(turn=>'<p class="bubble mine">'+esc(turn.question)+'</p><p class="bubble">'+esc(turn.answer)+'</p>').join('');
- return '<aside id="ask"><small>'+t('ai')+'</small><h2>'+t('ask')+'</h2><p>'+t('aiText')+'</p><div class="history">'+history+'</div>'+(data.ai?form('chat',area('question','question',2000)+button('send')):'<p class="alert">'+t('offline')+'</p>')+'</aside>';
+ return '<aside id="ask"><small>'+t('ai')+'</small><h2>'+t('ask')+'</h2><p>'+t('aiText')+'</p><div class="history">'+history+'</div>'+form('chat',area('question','question',2000)+button('send'))+'</aside>';
 }
 function dashboard(){
  const own=data.user.role==='owner';
@@ -38,8 +50,10 @@ function render(){
  const route=location.hash.slice(1)||'home';
  document.documentElement.lang=lang;document.title=t('brand')+' · '+t('practice');
  el('language').value=lang;el('brand').textContent=t('brand');el('foot').textContent=t('brand')+' · '+t('practice');
- el('nav').innerHTML=link('services','services')+link('reviews','reviews')+link('desk','desk','navdesk');
- const home=['home','services','reviews'].includes(route);
+ el('theme').textContent=theme==='dark'?'☀ '+t('themeLight'):'☾ '+t('themeDark');
+ el('theme').setAttribute('aria-pressed',String(theme==='dark'));
+ el('nav').innerHTML=link('services','services')+link('process','process')+link('reviews','reviews')+link('desk','desk','navdesk');
+ const home=['home','services','process','reviews','write'].includes(route);
  if(!home&&!data.user&&!['register','login'].includes(route))intended=route;
  el('main').innerHTML=home?publicPage():data.user?dashboard():access(route);
  if(!home&&!data.user)return window.scrollTo(0,0);
@@ -52,6 +66,7 @@ async function request(body){
 }
 async function refresh(){data=await request();render()}
 el('language').onchange=e=>{lang=e.target.value;localStorage.setItem('language',lang);render()};
+el('theme').onclick=()=>{theme=theme==='dark'?'light':'dark';localStorage.setItem('theme',theme);document.documentElement.dataset.theme=theme;render()};
 window.addEventListener('hashchange',render);
 document.addEventListener('submit',async e=>{
  e.preventDefault();if(loading)return;
