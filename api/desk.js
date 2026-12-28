@@ -188,6 +188,20 @@ async function run(req,res){
     await sql('INSERT INTO reviews(id,uid,alias,body,created) VALUES(?,?,?,?,?)',randomUUID(),user.id,field(b,'alias',80),field(b,'body',1200),Date.now());return {};
   }
   if(!owner)fail(403,'denied');
+  if(b.action==='owner_password'){
+    await limit('owner-password:'+user.id,5,86400000);
+    const code=field(b,'code',200);
+    const expected=process.env.OWNER_RESET_TOKEN||'';
+    if(!expected||code.length!==expected.length||!timingSafeEqual(Buffer.from(code),Buffer.from(expected)))fail(403,'denied');
+    const password=field(b,'password',256);
+    if(password.length<12)fail(400,'invalid');
+    const tokenHash=digest('owner-reset:'+code);
+    const used=await sql('INSERT INTO used_reset_tokens(token_hash,used) VALUES(?,?) ON CONFLICT(token_hash) DO NOTHING RETURNING token_hash',tokenHash,Date.now());
+    if(!used.length)fail(403,'denied');
+    await sql("UPDATE users SET hash=? WHERE id=? AND role='owner'",await hash(password),user.id);
+    await sql('DELETE FROM sessions WHERE uid=? AND token<>?',user.id,digest(raw));
+    return {};
+  }
   if(b.action==='status'){await sql('UPDATE cases SET status=?,note=? WHERE id=?',choice(b.status,['new','working','waiting','done']),String(b.note||'').slice(0,2000),field(b,'id'));return {}}
   if(b.action==='moderate'){await sql('UPDATE reviews SET state=? WHERE id=?',choice(b.state,['published','hidden']),field(b,'id'));return {}}
   if(b.action==='guest_reply'){

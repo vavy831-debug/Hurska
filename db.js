@@ -37,6 +37,7 @@ export function init() {
       "attempts(key TEXT PRIMARY KEY,count INTEGER,until INTEGER)"
       ,"guest_threads(id TEXT PRIMARY KEY,token_hash TEXT UNIQUE,name TEXT,created INTEGER,updated INTEGER)"
       ,"guest_messages(id TEXT PRIMARY KEY,tid TEXT,side TEXT,body TEXT,created INTEGER)"
+      ,"used_reset_tokens(token_hash TEXT PRIMARY KEY,used INTEGER)"
     ]) await sql('CREATE TABLE IF NOT EXISTS '+schema);
   })().catch(error=>{ready=undefined;throw error});
 }
