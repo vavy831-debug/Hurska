@@ -52,6 +52,15 @@ try{
   const tid=owner.guestThreads[0].id;
   assert.equal((await call('guest_reply',{tid,message:'Hello from Ksenia'},cookies.owner)).statusCode,200);
   assert.equal((await call(null,{},cookies.guest)).value.guest.messages[1].body,'Hello from Ksenia');
+  const registration=await call('register',{name:'Roman',email:'roman@example.test',password:'safe-client-password'});
+  assert.equal(registration.statusCode,200);
+  cookies.client=registration.headers['Set-Cookie'].split(';')[0];
+  assert.equal((await call('review',{alias:'Roman',body:'Thank you for your help'},cookies.client)).statusCode,200);
+  assert.equal((await call(null)).value.reviews.length,0);
+  const [pending]=(await call(null,{},cookies.owner)).value.pending;
+  assert.equal(pending.alias,'Roman');
+  assert.equal((await call('moderate',{id:pending.id,state:'published'},cookies.owner)).statusCode,200);
+  assert.equal((await call(null)).value.reviews[0].alias,'Roman');
   assert.equal((await call('owner_setup',{email:'owner@example.test',password:'another-safe-password',code:'local-test-setup-token'})).statusCode,409);
   console.log('Guest, Gemini, owner and reply flow passed.');
 }finally{
