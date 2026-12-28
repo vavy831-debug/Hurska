@@ -1,0 +1,98 @@
+import {randomUUID,randomBytes} from 'node:crypto';
+import {init,sql} from '../db.js';
+import {hash,matches,digest} from '../auth.js';
+import rules from '../assistant-rules.js';
+function fail(status,code){throw Object.assign(Error(code),{status,code})}
+function field(body,key,max=200){const v=body[key];if(typeof v!=='string'||!v.trim()||v.length>max)fail(400,'invalid');return v.trim()}
+function choice(value,allowed){if(!allowed.includes(value))fail(400,'invalid');return value}
+async function bodyOf(req){
+  if(!req.headers['content-type']?.startsWith('application/json') || req.headers['sec-fetch-site']==='cross-site') fail(403,'denied');
+  if(req.body!==undefined) return typeof req.body==='string'?JSON.parse(req.body):req.body;
+  let bytes=0;const chunks=[];
+  for await(const chunk of req){bytes+=chunk.length;if(bytes>20000)fail(413,'invalid');chunks.push(chunk)}
+  return JSON.parse(Buffer.concat(chunks).toString());
+}
+async function limit(key,max,duration){
+  const now=Date.now();
+  const [row]=await sql('INSERT INTO attempts(key,count,until) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN until<=? THEN 1 ELSE count+1 END, until=CASE WHEN until<=? THEN excluded.until ELSE until END RETURNING count',digest(key),now+duration,now,now);
+  if(row.count>max)fail(429,'limit');
+}
+const chatSchema='CREATE TABLE IF NOT EXISTS turns(id INTEGER PRIMARY KEY,uid TEXT,question TEXT,answer TEXT)';
+async function chat(user,b){
+  if(!process.env.OPENAI_API_KEY)fail(503,'offline');
+  const question=field(b,'question',2000);
+  const lang=choice(b.lang,['uk','ru','de','en']);
+  await limit('ai:'+user.id,25,86400000);
+  await limit('all-ai',250,86400000);
+  const history=await sql('SELECT question,answer FROM turns WHERE uid=? ORDER BY id DESC LIMIT 8',user.id);
+  const input=history.reverse().flatMap(t=>[{role:'user',content:t.question},{role:'assistant',content:t.answer}]);
+  input.push({role:'user',content:question});
+  const result=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(40000),headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-4.1-mini',store:false,instructions:rules+' Selected language: '+lang,input,max_output_tokens:650})});
+  if(!result.ok)fail(502,'unavailable');
+  const output=(await result.json()).output||[];
+  const answer=output.flatMap(m=>(m.content||[]).map(c=>c.text||c.refusal||'')).join('\n').trim();
+  if(!answer)fail(502,'unavailable');
+  await sql('INSERT INTO turns(uid,question,answer) VALUES(?,?,?)',user.id,question,answer);
+  return {answer};
+}
+async function run(req,res){
+  await init();
+  await sql(chatSchema);
+  const raw=req.headers.cookie?.match(/(?:^|; *)sid=([a-f0-9]{64})(?:;|$)/)?.[1]||'';
+  const [user]=await sql('SELECT u.id,u.name,u.email,u.role FROM users u JOIN sessions s ON s.uid=u.id WHERE token=? AND expires>?',digest(raw),Date.now());
+  const owner=user?.role==='owner';
+  if(req.method==='GET'){
+    const reviews=await sql("SELECT alias,body FROM reviews WHERE state='published' ORDER BY created DESC LIMIT 30");
+    if(!user)return {reviews};
+    const cases=owner?await sql('SELECT c.*,u.name FROM cases c JOIN users u ON c.uid=u.id ORDER BY created DESC'):await sql('SELECT * FROM cases WHERE uid=? ORDER BY created DESC',user.id);
+    return {user,reviews,cases,clients:owner?await sql("SELECT id,name,email FROM users WHERE role!='owner' ORDER BY name"):[],pending:owner?await sql("SELECT id,alias,body FROM reviews WHERE state='pending' ORDER BY created"):[],turns:await sql('SELECT question,answer FROM (SELECT * FROM turns WHERE uid=? ORDER BY id DESC LIMIT 20) ORDER BY id',user.id),ai:!!process.env.OPENAI_API_KEY};
+  }
+  if(req.method!=='POST')fail(405,'invalid');
+  const b=await bodyOf(req);
+  if(!b||typeof b!=='object'||JSON.stringify(b).length>18000)fail(400,'invalid');
+  if(['login','register'].includes(b.action)){
+    const email=field(b,'email',254).toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))fail(400,'invalid');
+    if(typeof b.password!=='string'||!b.password||b.password.length>256)fail(400,'invalid');
+    const address=process.env.VERCEL?req.headers['x-vercel-forwarded-for']:req.socket.remoteAddress;
+    await limit('access:'+address,40,900000);
+    let uid;
+    if(b.action==='register'){
+      if(b.password.length<12)fail(400,'invalid');
+      const rows=await sql('INSERT INTO users(id,name,email,hash) VALUES(?,?,?,?) ON CONFLICT(email) DO NOTHING RETURNING id',randomUUID(),field(b,'name',100),email,await hash(b.password));
+      if(!rows.length)fail(409,'taken');
+      uid=rows[0].id;
+    }else{
+      await limit('email:'+email,15,900000);
+      const [record]=await sql('SELECT id,hash FROM users WHERE email=?',email);
+      if(!record?.hash||!await matches(b.password,record.hash))fail(401,'credentials');
+      uid=record.id;
+    }
+    const token=randomBytes(32).toString('hex');
+    await sql('INSERT INTO sessions VALUES(?,?,?)',digest(token),uid,Date.now()+7*86400000);
+    res.setHeader('Set-Cookie','sid='+token+'; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800'+(process.env.VERCEL||process.env.NODE_ENV==='production'?'; Secure':''));
+    return {};
+  }
+  if(!user)fail(401,'credentials');
+  if(b.action==='logout'){await sql('DELETE FROM sessions WHERE token=?',digest(raw));res.setHeader('Set-Cookie','sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');return {}}
+  if(b.action==='chat')return chat(user,b);
+  if(b.action==='case'){
+    const uid=owner?field(b,'uid'):user.id;
+    if(owner && !(await sql("SELECT id FROM users WHERE id=? AND role!='owner'",uid)).length)fail(400,'invalid');
+    await sql('INSERT INTO cases(id,uid,title,region,details,created) VALUES(?,?,?,?,?,?)',randomUUID(),uid,field(b,'title'),choice(b.region,['ua','de','other']),field(b,'details',4000),Date.now());return {};
+  }
+  if(b.action==='review'){
+    await limit('review:'+user.id,3,86400000);
+    await sql('INSERT INTO reviews(id,uid,alias,body,created) VALUES(?,?,?,?,?)',randomUUID(),user.id,field(b,'alias',80),field(b,'body',1200),Date.now());return {};
+  }
+  if(!owner)fail(403,'denied');
+  if(b.action==='status'){await sql('UPDATE cases SET status=?,note=? WHERE id=?',choice(b.status,['new','working','waiting','done']),String(b.note||'').slice(0,2000),field(b,'id'));return {}}
+  if(b.action==='moderate'){await sql('UPDATE reviews SET state=? WHERE id=?',choice(b.state,['published','hidden']),field(b,'id'));return {}}
+  fail(400,'invalid');
+}
+export default async function handle(req,res){
+  res.setHeader('Cache-Control','private, no-store');
+  res.setHeader('Content-Type','application/json; charset=utf-8');
+  try{const data=await run(req,res);res.end(JSON.stringify(data))}
+  catch(err){res.statusCode=err.status||(err instanceof SyntaxError?400:503);res.end(JSON.stringify({error:err.status?err.code:'unavailable'}))}
+}

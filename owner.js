@@ -1,0 +1,10 @@
+import {randomBytes,randomUUID} from 'node:crypto';
+import {init,sql} from './db.js';
+import {hash} from './auth.js';
+const email=(process.argv[2]||'').trim().toLowerCase();
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error('npm run owner -- name@example.org');
+await init();
+const password=randomBytes(20).toString('base64url');
+const result=await sql("INSERT INTO users(id,email,name,hash,role) VALUES(?,?,?,?,'owner') ON CONFLICT(email) DO NOTHING RETURNING id",randomUUID(),email,'Ксенія Гурська',await hash(password));
+if(!result.length) throw Error('Email already registered. Use a fresh owner address.');
+console.log('Пароль для входу (збережіть у менеджері паролів):',password);
