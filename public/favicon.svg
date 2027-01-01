@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Терези правосуддя">
+  <rect width="64" height="64" rx="14" fill="#173e38"/>
+  <g fill="none" stroke="#e5c98c" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 18v32M17 25h30M24 52h16" stroke-width="4"/>
+    <path d="M17 25 9 41m8-16 8 16m22-16-8 16m8-16 8 16" stroke-width="2.5"/>
+    <path d="M8 41c2 6 6 9 9 9s7-3 9-9H8Zm30 0c2 6 6 9 9 9s7-3 9-9H38Z" fill="#e5c98c" stroke-width="1.5"/>
+  </g>
+  <circle cx="32" cy="17" r="3.5" fill="#e5c98c"/>
+</svg>
