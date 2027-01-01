@@ -77,3 +77,8 @@ label.legal-check{display:flex;align-items:flex-start;gap:10px;font-size:.9rem;l
 .legal-page code{background:var(--surface-soft);padding:2px 5px;border-radius:4px}
 @media(max-width:800px){footer{flex-wrap:wrap}#legal-footer{margin-left:0;width:100%}}
 @media(max-width:520px){.legal-links{grid-template-columns:1fr}.legal-page{padding:20px}}
+.language-links{display:flex;align-items:center;gap:8px;margin-left:0;font-size:.75rem;font-weight:700}
+.language-links a{padding:4px;border-radius:4px}
+.language-links a[aria-current="page"]{background:var(--soft-button);color:var(--soft-text)}
+.grid article h2,.steps article h2,.review-cta h2,.guest-grid aside h2{font-size:1.65rem;letter-spacing:-.025em;margin:12px 0}
+@media(max-width:800px){.language-links{order:4;width:auto;gap:4px}}
