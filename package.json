@@ -6,6 +6,8 @@
     "node": "22.x"
   },
   "scripts": {
+    "build": "node build.mjs",
+    "prestart": "npm run build",
     "start": "node server.js",
     "owner": "node owner.js"
   }
