@@ -31,6 +31,7 @@ export function init() {
   return ready ??= (async()=>{
     for (const schema of [
       "users(id TEXT PRIMARY KEY,email TEXT UNIQUE,name TEXT,hash TEXT,role TEXT DEFAULT 'client')",
+      "legal_acceptances(uid TEXT PRIMARY KEY,version TEXT,accepted_at INTEGER)",
       "sessions(token TEXT PRIMARY KEY,uid TEXT,expires INTEGER)",
       "cases(id TEXT PRIMARY KEY,uid TEXT,title TEXT,region TEXT,details TEXT,status TEXT DEFAULT 'new',note TEXT DEFAULT '',created INTEGER)",
       "reviews(id TEXT PRIMARY KEY,uid TEXT,alias TEXT,body TEXT,state TEXT DEFAULT 'pending',created INTEGER)",
