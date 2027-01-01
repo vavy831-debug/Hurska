@@ -3,6 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {unlinkSync} from 'node:fs';
 import handle from './api/desk.js';
 import {sql} from './db.js';
+import {legalVersion} from './public/legal.js';
 
 process.env.TEST_DB='.data/test-'+randomUUID()+'.db';
 process.env.OWNER_EMAIL='owner@example.test';
@@ -62,7 +63,8 @@ try{
   assert.equal((await call(null,{},freshLogin.headers['Set-Cookie'].split(';')[0])).value.user,undefined);
   assert.equal((await call('login',{email:'owner@example.test',password:'safe-local-test-password'})).statusCode,401);
   assert.equal((await call('login',{email:'owner@example.test',password:'new-safe-owner-password'})).statusCode,200);
-  const registration=await call('register',{name:'Roman',email:'roman@example.test',password:'safe-client-password'});
+  assert.equal((await call('register',{name:'Roman',email:'roman@example.test',password:'safe-client-password'})).value.error,'legal_required');
+  const registration=await call('register',{name:'Roman',email:'roman@example.test',password:'safe-client-password',acceptLegal:'yes',legalVersion});
   assert.equal(registration.statusCode,200);
   cookies.client=registration.headers['Set-Cookie'].split(';')[0];
   assert.equal((await call('review',{alias:'Roman',body:'Thank you for your help'},cookies.client)).statusCode,200);
