@@ -39,6 +39,16 @@ r2|Зручно відкрити кабінет і побачити, на яко
 write|Написати відгук|Написать отзыв|Bewertung schreiben|Write a review
 login|Увійти|Войти|Anmelden|Sign in
 register|Створити акаунт|Создать аккаунт|Registrieren|Create account
+siteDocuments|Документи сайту|Документы сайта|Website-Dokumente|Site documents
+legal_privacy|Політика конфіденційності|Политика конфиденциальности|Datenschutzerklärung|Privacy policy
+legal_terms|Угода користувача|Пользовательское соглашение|Nutzungsbedingungen|Terms of use
+legal_refunds|Умови повернення коштів|Условия возврата средств|Erstattung und Widerruf|Refunds and withdrawal
+legal_cookies|Політика cookie|Политика cookie|Cookie-Richtlinie|Cookie policy
+legalIntro|Перед створенням акаунта ознайомтеся з документами сайту:|Перед созданием аккаунта ознакомьтесь с документами сайта:|Bitte lesen Sie vor der Registrierung die Website-Dokumente:|Please read the site documents before registering:
+legalAccept|Я ознайомився(-лася) з політикою конфіденційності та cookie й приймаю угоду користувача. Умови повернення коштів мені доступні.|Я ознакомился(-лась) с политикой конфиденциальности и cookie и принимаю пользовательское соглашение. Условия возврата средств мне доступны.|Ich habe die Datenschutz- und Cookie-Hinweise gelesen, akzeptiere die Nutzungsbedingungen und konnte die Erstattungsbedingungen einsehen.|I have read the privacy and cookie policies, accept the terms of use, and have access to the refund terms.
+legal_required|Для реєстрації підтвердьте ознайомлення з документами.|Для регистрации подтвердите ознакомление с документами.|Bitte bestätigen Sie die Website-Dokumente, um sich zu registrieren.|Please acknowledge the site documents to register.
+legalEdition|Редакція|Редакция|Fassung|Version
+backHome|На головну|На главную|Zur Startseite|Back to home
 name|Ім’я|Имя|Name|Name
 password|Пароль|Пароль|Passwort|Password
 length|Щонайменше 12 символів|Не менее 12 символов|Mindestens 12 Zeichen|At least 12 characters

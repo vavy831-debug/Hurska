@@ -1,4 +1,5 @@
 import {locales} from './lang.js';
+import {legalPages,legalTitles,legalVersion} from './legal.js';
 let lang=localStorage.getItem('language')||'uk';
 if(!Object.hasOwn(locales,lang))lang='uk';
 let theme=localStorage.getItem('theme')||'light';
@@ -38,8 +39,10 @@ function guestArea(){
 function access(route){
  if(route==='owner-setup')return '<section class="narrow"><small>'+t('owner')+'</small><h2>'+t('ownerSetup')+'</h2>'+form('owner_setup',input('email','Email',254,'email','autocomplete="email"')+input('password','password',256,'password','minlength="12" autocomplete="new-password"')+input('code','setupCode',200)+button('ownerSetup'))+'</section>';
  const signup=route==='register';
- return '<section class="narrow"><small>'+t('desk')+'</small><h2>'+t(signup?'register':'login')+'</h2>'+form(signup?'register':'login',(signup?input('name','name',100):'')+input('email','Email',254,'email','autocomplete="email"')+input('password','password',256,'password',signup?'minlength="12" autocomplete="new-password"':'autocomplete="current-password"')+(signup?'<small>'+t('length')+'</small>':'')+button(signup?'register':'login'))+link(signup?'login':'register',signup?'login':'register','under')+'</section>';
+ const agreement=signup?'<p class="legal-intro">'+t('legalIntro')+'</p><div class="legal-links">'+['privacy','terms','refunds','cookies'].map(id=>'<a href="#'+id+'" target="_blank" rel="noopener">'+t('legal_'+id)+'</a>').join('')+'</div><label class="legal-check"><input type="checkbox" name="acceptLegal" value="yes" required><span>'+t('legalAccept')+'</span></label><input type="hidden" name="legalVersion" value="'+legalVersion+'">':'';
+ return '<section class="narrow"><small>'+t('desk')+'</small><h2>'+t(signup?'register':'login')+'</h2>'+form(signup?'register':'login',(signup?input('name','name',100):'')+input('email','Email',254,'email','autocomplete="email"')+input('password','password',256,'password',signup?'minlength="12" autocomplete="new-password"':'autocomplete="current-password"')+(signup?'<small>'+t('length')+'</small>':'')+agreement+button(signup?'register':'login'))+link(signup?'login':'register',signup?'login':'register','under')+'</section>';
 }
+function legalPage(route){return '<article class="legal-page"><a href="#home" class="under">← '+t('backHome')+'</a><small>'+t('siteDocuments')+'</small><h1>'+legalTitles[lang][route]+'</h1><p class="legal-version">'+t('legalEdition')+' '+legalVersion+'</p>'+legalPages[lang][route]+'</article>'}
 function aiPanel(){
  const history=(data.turns||[]).map(turn=>'<p class="bubble mine">'+esc(turn.question)+'</p><p class="bubble">'+esc(turn.answer)+'</p>').join('');
  return '<aside id="ask"><small>'+t('ai')+'</small><h2>'+t('askAi')+'</h2><p>'+t('aiText')+'</p><div class="history">'+history+'</div>'+form('chat',area('question','question',2000)+button('send'))+'</aside>';
@@ -66,12 +69,13 @@ function render(){
  const route=location.hash.slice(1)||'home';
  document.documentElement.lang=lang;document.title=t('brand')+' · '+t('practice');
  el('language').value=lang;el('brand').textContent=t('brand');el('foot').textContent=t('brand')+' · '+t('practice');
+ el('legal-footer').innerHTML=['privacy','terms','refunds','cookies'].map(id=>link(id,'legal_'+id)).join('');
  el('theme').textContent=theme==='dark'?'☀ '+t('themeLight'):'☾ '+t('themeDark');
  el('theme').setAttribute('aria-pressed',String(theme==='dark'));
  el('nav').innerHTML=link('services','services')+link('about','about')+link('reviews','reviews')+link('desk','desk','navdesk');
  const home=['home','services','about','process','reviews','write','ask','ask-person'].includes(route)&&!(data.user&&['ask','ask-person'].includes(route));
- if(!home&&!data.user&&!['register','login','owner-setup'].includes(route))intended=route;
- el('main').innerHTML=home?publicPage():data.user?dashboard():access(route);
+ if(!home&&!data.user&&!['register','login','owner-setup'].includes(route)&&!Object.hasOwn(legalPages[lang],route))intended=route;
+ el('main').innerHTML=Object.hasOwn(legalPages[lang],route)?legalPage(route):home?publicPage():data.user?dashboard():access(route);
  if(!home&&!data.user)return window.scrollTo(0,0);
  if(!['desk','home'].includes(route))requestAnimationFrame(()=>el(route)?.scrollIntoView());else window.scrollTo(0,0);
 }
