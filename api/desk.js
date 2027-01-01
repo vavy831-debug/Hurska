@@ -2,6 +2,7 @@ import {randomUUID,randomBytes,timingSafeEqual} from 'node:crypto';
 import {init,sql} from '../db.js';
 import {hash,matches,digest} from '../auth.js';
 import rules from '../assistant-rules.js';
+import {legalVersion} from '../public/legal.js';
 function fail(status,code){throw Object.assign(Error(code),{status,code})}
 function field(body,key,max=200){const v=body[key];if(typeof v!=='string'||!v.trim()||v.length>max)fail(400,'invalid');return v.trim()}
 function choice(value,allowed){if(!allowed.includes(value))fail(400,'invalid');return value}
@@ -154,9 +155,11 @@ async function run(req,res){
     let uid;
     if(b.action==='register'){
       if(b.password.length<12)fail(400,'invalid');
+      if(b.acceptLegal!=='yes'||b.legalVersion!==legalVersion)fail(400,'legal_required');
       const rows=await sql('INSERT INTO users(id,name,email,hash) VALUES(?,?,?,?) ON CONFLICT(email) DO NOTHING RETURNING id',randomUUID(),field(b,'name',100),email,await hash(b.password));
       if(!rows.length)fail(409,'taken');
       uid=rows[0].id;
+      await sql('INSERT INTO legal_acceptances(uid,version,accepted_at) VALUES(?,?,?)',uid,legalVersion,Date.now());
     }else{
       await limit('email:'+email,15,900000);
       const [record]=await sql('SELECT id,hash FROM users WHERE email=?',email);
