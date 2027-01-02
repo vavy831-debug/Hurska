@@ -48,7 +48,7 @@ let intended='desk';
 function render(){
  const {route}=routeFromPath(location.pathname);
  document.documentElement.lang=lang;
- el('language').value=lang;el('brand').textContent=t('brand');el('foot').textContent=t('brand')+' · '+t('practice');
+ el('language').value=lang;el('brand').textContent=t('brand');el('foot').textContent=t('brand');
  el('legal-footer').innerHTML=siteFooter(lang,t);
  el('theme').textContent=theme==='dark'?'☀ '+t('themeLight'):'☾ '+t('themeDark');
  el('theme').setAttribute('aria-pressed',String(theme==='dark'));

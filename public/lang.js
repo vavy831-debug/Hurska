@@ -1,5 +1,6 @@
 const entries = `
-brand|Ксенія Гурська|Ксения Гурская|Ksenia Hurska|Ksenia Hurska
+brand|Міжнародна практика|Международная практика|Internationale Praxis|International practice
+aboutName|Ксенія|Ксения|Ksenia|Ksenia
 practice|Міжнародна практика|Международная практика|Internationale Praxis|International practice
 services|Послуги|Услуги|Leistungen|Services
 process|Як я працюю|Как я работаю|So arbeite ich|How I work
